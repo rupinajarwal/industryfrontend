@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Industry 4.0 — Agricultural Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/styles/main.css" />
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <span class="logo-icon">🌿</span>
+        <div>
+          <div class="logo-title">Industry 4.0</div>
+          <div class="logo-sub">Agricultural Platform</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="map"><span class="nav-icon">🗺️</span> Entity Map</button>
+      <button class="nav-item" data-view="entities"><span class="nav-icon">🌾</span> Entities</button>
+      <button class="nav-item" data-view="owners"><span class="nav-icon">🏢</span> Owners</button>
+      <button class="nav-item" data-view="mappings"><span class="nav-icon">🔗</span> Ownership</button>
+      <button class="nav-item" data-view="materials"><span class="nav-icon">📦</span> Materials</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="api-status" id="api-status">
+        <span class="status-dot"></span>
+        <span id="api-status-text">Connecting…</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- MAP VIEW -->
+    <section class="view active" id="view-map">
+      <div class="view-header">
+        <h1>Entity Map</h1>
+        <div class="header-actions">
+          <select id="map-filter-type" class="select-sm">
+            <option value="">All types</option>
+            <option value="tea_garden">Tea Gardens</option>
+            <option value="farm">Farms</option>
+            <option value="orchard">Orchards</option>
+            <option value="vineyard">Vineyards</option>
+            <option value="greenhouse">Greenhouses</option>
+          </select>
+          <select id="map-filter-status" class="select-sm">
+            <option value="active">Active only</option>
+            <option value="">All statuses</option>
+          </select>
+          <button class="btn-primary" onclick="openModal('modal-add-entity')">+ Add Entity</button>
+        </div>
+      </div>
+      <div id="map-container"></div>
+      <div class="map-info-panel" id="map-info-panel">
+        <button class="close-btn" onclick="closeInfoPanel()">✕</button>
+        <div id="map-info-content"></div>
+      </div>
+    </section>
+
+    <!-- ENTITIES VIEW -->
+    <section class="view" id="view-entities">
+      <div class="view-header">
+        <h1>Entities</h1>
+        <div class="header-actions">
+          <input type="text" id="entity-search" placeholder="Search name or SKU…" class="search-input" />
+          <select id="entity-filter-type" class="select-sm">
+            <option value="">All types</option>
+            <option value="tea_garden">Tea Garden</option>
+            <option value="farm">Farm</option>
+            <option value="orchard">Orchard</option>
+            <option value="vineyard">Vineyard</option>
+            <option value="greenhouse">Greenhouse</option>
+          </select>
+          <button class="btn-primary" onclick="openModal('modal-add-entity')">+ Add Entity</button>
+        </div>
+      </div>
+      <div class="entity-grid" id="entity-grid"></div>
+      <div class="pagination" id="entity-pagination"></div>
+    </section>
+
+    <!-- OWNERS VIEW -->
+    <section class="view" id="view-owners">
+      <div class="view-header">
+        <h1>Owners</h1>
+        <div class="header-actions">
+          <input type="text" id="owner-search" placeholder="Search name or email…" class="search-input" />
+          <select id="owner-filter-type" class="select-sm">
+            <option value="">All types</option>
+            <option value="organisation">Organisations</option>
+            <option value="individual">Individuals</option>
+          </select>
+          <button class="btn-primary" onclick="openModal('modal-add-owner')">+ Add Owner</button>
+        </div>
+      </div>
+      <div class="owner-grid" id="owner-grid"></div>
+      <div class="pagination" id="owner-pagination"></div>
+    </section>
+
+    <!-- MAPPINGS VIEW -->
+    <section class="view" id="view-mappings">
+      <div class="view-header">
+        <h1>Ownership Mappings</h1>
+        <div class="header-actions">
+          <button class="btn-primary" onclick="openModal('modal-add-mapping')">+ Add Mapping</button>
+        </div>
+      </div>
+      <div class="mapping-list" id="mapping-list"></div>
+    </section>
+
+    <!-- MATERIALS VIEW -->
+    <section class="view" id="view-materials">
+      <div class="view-header">
+        <h1>Materials</h1>
+        <div class="header-actions">
+          <input type="text" id="mat-search" placeholder="Search name or code…" class="search-input" />
+          <select id="mat-filter-type" class="select-sm">
+            <option value="">All types</option>
+            <option value="seed">Seed</option>
+            <option value="fertiliser">Fertiliser</option>
+            <option value="pesticide">Pesticide</option>
+            <option value="equipment">Equipment</option>
+            <option value="packaging">Packaging</option>
+            <option value="consumable">Consumable</option>
+            <option value="chemical">Chemical</option>
+            <option value="raw_material">Raw Material</option>
+            <option value="other">Other</option>
+          </select>
+          <select id="mat-filter-status" class="select-sm">
+            <option value="active">Active</option>
+            <option value="">All statuses</option>
+          </select>
+          <button class="btn-ghost" onclick="openModal('modal-record-txn')">+ Stock Movement</button>
+          <button class="btn-primary" onclick="openModal('modal-add-material')">+ Add Material</button>
+        </div>
+      </div>
+
+      <!-- Stock summary stats -->
+      <div class="stats-bar" id="mat-stats-bar">
+        <div class="stat-pill" id="sp-total"></div>
+        <div class="stat-pill" id="sp-value"></div>
+        <div class="stat-pill warn" id="sp-low"></div>
+        <div class="stat-pill danger" id="sp-out"></div>
+      </div>
+
+      <!-- Sub-tabs: Inventory | Transactions -->
+      <div class="subtabs">
+        <button class="subtab active" data-subtab="inventory">Inventory</button>
+        <button class="subtab" data-subtab="transactions">Stock Movements</button>
+        <button class="subtab" data-subtab="low-stock">Low Stock</button>
+      </div>
+
+      <div class="subtab-panel active" id="subpanel-inventory">
+        <div class="material-grid" id="material-grid"></div>
+        <div class="pagination" id="material-pagination"></div>
+      </div>
+
+      <div class="subtab-panel" id="subpanel-transactions">
+        <div class="txn-filters" style="padding:12px 24px 0;display:flex;gap:8px">
+          <select id="txn-filter-type" class="select-sm">
+            <option value="">All movements</option>
+            <option value="inbound">Inbound</option>
+            <option value="outbound">Outbound</option>
+            <option value="adjustment">Adjustment</option>
+            <option value="transfer">Transfer</option>
+            <option value="write_off">Write-off</option>
+          </select>
+        </div>
+        <div class="txn-list" id="txn-list"></div>
+        <div class="pagination" id="txn-pagination"></div>
+      </div>
+
+      <div class="subtab-panel" id="subpanel-low-stock">
+        <div class="material-grid" id="low-stock-grid"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ── MODALS ─────────────────────────────────────────────────────────────── -->
+
+<!-- Add Entity -->
+<div class="modal-overlay" id="modal-add-entity">
+  <div class="modal">
+    <div class="modal-header"><h2>Add Entity</h2><button class="close-btn" onclick="closeModal('modal-add-entity')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-section-label">Type</div>
+      <div class="type-pills" id="entity-type-pills">
+        <button class="pill active" data-type="farm">🌾 Farm</button>
+        <button class="pill" data-type="tea_garden">🍃 Tea Garden</button>
+        <button class="pill" data-type="orchard">🍎 Orchard</button>
+        <button class="pill" data-type="vineyard">🍇 Vineyard</button>
+        <button class="pill" data-type="greenhouse">🪴 Greenhouse</button>
+      </div>
+      <div class="form-section-label">Basic info</div>
+      <div class="form-row-2">
+        <div class="fg"><label>Name *</label><input id="e-name" placeholder="Estate name" /></div>
+        <div class="fg"><label>SKU *</label>
+          <div style="display:flex;gap:6px"><input id="e-sku" placeholder="TG-DJL-001" style="flex:1" /><button class="btn-ghost" id="auto-sku-btn">Auto</button></div>
+        </div>
+      </div>
+      <div class="form-section-label">Location</div>
+      <div class="form-row-3">
+        <div class="fg"><label>Latitude *</label><input id="e-lat" type="number" step="0.0001" placeholder="27.0360" /></div>
+        <div class="fg"><label>Longitude *</label><input id="e-lng" type="number" step="0.0001" placeholder="88.2627" /></div>
+        <div class="fg"><label>Area (ha) *</label><input id="e-area" type="number" step="0.01" placeholder="125" /></div>
+      </div>
+      <div class="form-row-2">
+        <div class="fg"><label>District</label><input id="e-district" placeholder="District" /></div>
+        <div class="fg"><label>State</label><input id="e-state" placeholder="State" /></div>
+        <div class="fg"><label>Country</label><input id="e-country" value="India" /></div>
+        <div class="fg"><label>Status</label>
+          <select id="e-status"><option value="active">Active</option><option value="pending">Pending</option><option value="inactive">Inactive</option><option value="maintenance">Maintenance</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-entity')">Cancel</button>
+      <button class="btn-primary" id="save-entity-btn">Save Entity</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Owner -->
+<div class="modal-overlay" id="modal-add-owner">
+  <div class="modal">
+    <div class="modal-header"><h2>Add Owner</h2><button class="close-btn" onclick="closeModal('modal-add-owner')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-section-label">Type</div>
+      <div class="type-pills" id="owner-type-pills">
+        <button class="pill active" data-type="organisation">🏢 Organisation</button>
+        <button class="pill" data-type="individual">👤 Individual</button>
+      </div>
+      <div class="form-row-2">
+        <div class="fg"><label>Display name *</label><input id="o-name" placeholder="Company or person name" /></div>
+        <div class="fg"><label>Email</label><input id="o-email" type="email" placeholder="contact@example.com" /></div>
+        <div class="fg"><label>Phone</label><input id="o-phone" placeholder="+91 98765 43210" /></div>
+        <div class="fg"><label id="o-regno-label">Registration no.</label><input id="o-regno" placeholder="CIN / GST / PAN" /></div>
+        <div class="fg"><label>Country</label><input id="o-country" value="India" /></div>
+        <div class="fg"><label>Status</label>
+          <select id="o-status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="suspended">Suspended</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-owner')">Cancel</button>
+      <button class="btn-primary" id="save-owner-btn">Save Owner</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Mapping -->
+<div class="modal-overlay" id="modal-add-mapping">
+  <div class="modal">
+    <div class="modal-header"><h2>Add Ownership Mapping</h2><button class="close-btn" onclick="closeModal('modal-add-mapping')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row-2">
+        <div class="fg"><label>Owner *</label><select id="m-owner"><option value="">— select owner —</option></select></div>
+        <div class="fg"><label>Entity *</label><select id="m-entity"><option value="">— select entity —</option></select></div>
+        <div class="fg"><label>Role *</label>
+          <select id="m-role">
+            <option value="primary_owner">Primary owner</option>
+            <option value="co_owner">Co-owner</option>
+            <option value="lessee">Lessee</option>
+            <option value="manager">Manager</option>
+            <option value="custodian">Custodian</option>
+          </select>
+        </div>
+        <div class="fg"><label>Ownership %</label><input id="m-pct" type="number" min="0" max="100" step="0.01" placeholder="100" /></div>
+        <div class="fg"><label>Effective from</label><input id="m-from" type="date" /></div>
+        <div class="fg"><label>Effective to</label><input id="m-to" type="date" /></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-mapping')">Cancel</button>
+      <button class="btn-primary" id="save-mapping-btn">Save Mapping</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Material -->
+<div class="modal-overlay" id="modal-add-material">
+  <div class="modal modal-wide">
+    <div class="modal-header"><h2>Add Material</h2><button class="close-btn" onclick="closeModal('modal-add-material')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-section-label">Identification</div>
+      <div class="form-row-2">
+        <div class="fg"><label>Material name *</label><input id="mat-name" placeholder="e.g. Vermicompost Organic" /></div>
+        <div class="fg"><label>Material code *</label>
+          <div style="display:flex;gap:6px"><input id="mat-code" placeholder="MAT-FERT-001" style="flex:1" /><button class="btn-ghost" id="auto-mat-code-btn">Auto</button></div>
+        </div>
+        <div class="fg"><label>Type *</label>
+          <select id="mat-type">
+            <option value="other">Other</option>
+            <option value="seed">Seed</option>
+            <option value="fertiliser">Fertiliser</option>
+            <option value="pesticide">Pesticide</option>
+            <option value="equipment">Equipment</option>
+            <option value="packaging">Packaging</option>
+            <option value="consumable">Consumable</option>
+            <option value="chemical">Chemical</option>
+            <option value="raw_material">Raw Material</option>
+          </select>
+        </div>
+        <div class="fg"><label>Category</label><select id="mat-category"><option value="">— select category —</option></select></div>
+        <div class="fg full"><label>Description</label><textarea id="mat-desc" placeholder="Optional description…" style="min-height:56px"></textarea></div>
+      </div>
+
+      <div class="form-section-label">Unit & Stock</div>
+      <div class="form-row-3">
+        <div class="fg"><label>Unit of measure (UOM) *</label>
+          <select id="mat-uom">
+            <option value="kg">kg</option>
+            <option value="litre">litre</option>
+            <option value="unit">unit</option>
+            <option value="bag">bag</option>
+            <option value="tonne">tonne</option>
+            <option value="gram">gram</option>
+            <option value="ml">ml</option>
+            <option value="box">box</option>
+          </select>
+        </div>
+        <div class="fg"><label>Opening stock</label><input id="mat-stock" type="number" step="0.01" placeholder="0" /></div>
+        <div class="fg"><label>Min stock (reorder point)</label><input id="mat-min" type="number" step="0.01" placeholder="0" /></div>
+        <div class="fg"><label>Max stock</label><input id="mat-max" type="number" step="0.01" placeholder="" /></div>
+        <div class="fg"><label>Reorder quantity</label><input id="mat-reorder" type="number" step="0.01" placeholder="" /></div>
+        <div class="fg"><label>Unit cost</label><input id="mat-cost" type="number" step="0.01" placeholder="0.00" /></div>
+      </div>
+
+      <div class="form-section-label">Supplier</div>
+      <div class="form-row-2">
+        <div class="fg"><label>Supplier name</label><input id="mat-supplier" placeholder="Supplier company" /></div>
+        <div class="fg"><label>Supplier contact</label><input id="mat-supplier-contact" placeholder="Email or phone" /></div>
+        <div class="fg"><label>Lead time (days)</label><input id="mat-lead" type="number" placeholder="7" /></div>
+        <div class="fg"><label>Associated entity</label><select id="mat-entity"><option value="">— none —</option></select></div>
+      </div>
+
+      <div class="form-section-label">Flags</div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="mat-hazardous" style="width:auto" /> Hazardous material</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="mat-coldchain" style="width:auto" /> Requires cold chain</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-material')">Cancel</button>
+      <button class="btn-primary" id="save-material-btn">Save Material</button>
+    </div>
+  </div>
+</div>
+
+<!-- Record Stock Movement -->
+<div class="modal-overlay" id="modal-record-txn">
+  <div class="modal">
+    <div class="modal-header"><h2>Record Stock Movement</h2><button class="close-btn" onclick="closeModal('modal-record-txn')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row-2">
+        <div class="fg full"><label>Material *</label><select id="txn-material"><option value="">— select material —</option></select></div>
+        <div class="fg"><label>Movement type *</label>
+          <select id="txn-type">
+            <option value="inbound">📥 Inbound (receipt)</option>
+            <option value="outbound">📤 Outbound (usage)</option>
+            <option value="adjustment">🔧 Adjustment (set absolute)</option>
+            <option value="transfer">🔄 Transfer (out)</option>
+            <option value="return_">↩️ Return</option>
+            <option value="write_off">🗑️ Write-off</option>
+          </select>
+        </div>
+        <div class="fg"><label>Quantity *</label><input id="txn-qty" type="number" step="0.01" min="0.0001" placeholder="0" /></div>
+        <div class="fg"><label>Unit of measure</label><input id="txn-uom" placeholder="kg" /></div>
+        <div class="fg"><label>Unit cost</label><input id="txn-cost" type="number" step="0.01" placeholder="0.00" /></div>
+        <div class="fg"><label>Reference no.</label><input id="txn-ref" placeholder="PO-2024-001 / Invoice no." /></div>
+        <div class="fg"><label>Date *</label><input id="txn-date" type="date" /></div>
+        <div class="fg"><label>Entity / Farm</label><select id="txn-entity"><option value="">— optional —</option></select></div>
+        <div class="fg full"><label>Notes</label><textarea id="txn-notes" placeholder="Optional notes…" style="min-height:56px"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-record-txn')">Cancel</button>
+      <button class="btn-primary" id="save-txn-btn">Record Movement</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
